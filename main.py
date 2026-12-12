@@ -94,7 +94,32 @@ def hash_password(password: str) -> str:
     digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 240000)
     return salt.hex() + '$' + digest.hex()
 
-def verify_password(password: str, stored: str) -> bool:
+def ensure_superadmin():
+    email = os.getenv("SUPERADMIN_EMAIL", "").strip().lower()
+    password = os.getenv("SUPERADMIN_PASSWORD", "")
+
+    if not email or not password:
+        return
+
+    db = SessionLocal()
+    try:
+        existing = db.query(SuperAdmin).filter(
+            SuperAdmin.email == email
+        ).first()
+
+        if not existing:
+            admin = SuperAdmin(
+                full_name="Administrateur GESTIONPRO",
+                email=email,
+                password_hash=hash_password(password)
+            )
+            db.add(admin)
+            db.commit()
+    finally:
+        db.close()
+
+
+ensure_superadmin()(password: str, stored: str) -> bool:
     try:
         salt_hex, digest_hex = stored.split('$', 1)
         digest = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt_hex), 240000)
