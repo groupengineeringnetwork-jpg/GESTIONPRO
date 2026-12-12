@@ -186,7 +186,33 @@ def login(request: Request, email: str=Form(...), password: str=Form(...), db: S
         return page(request, 'login.html', error='Identifiants incorrects.')
     request.session.clear(); request.session['user_id'] = user.id
     return RedirectResponse('/', status_code=303)
+@app.get('/superadmin/login')
+def superadmin_login_page(request: Request):
+    return page(request, 'superadmin_login.html')
 
+
+@app.post('/superadmin/login')
+def superadmin_login(
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    admin = db.query(SuperAdmin).filter(
+        SuperAdmin.email == email.strip().lower()
+    ).first()
+
+    if not admin or not verify_password(password, admin.password_hash):
+        return page(
+            request,
+            'superadmin_login.html',
+            error='Identifiants incorrects.'
+        )
+
+    request.session.clear()
+    request.session['superadmin_id'] = admin.id
+
+    return RedirectResponse('/superadmin', status_code=303)
 @app.post('/logout')
 def logout(request: Request):
     request.session.clear()
