@@ -307,3 +307,24 @@ def add_expense(label: str=Form(...), amount: float=Form(...), category: str=For
 @app.get('/health')
 def health():
     return {'status':'ok','app':'GESTIONPRO','version':'0.1.0'}
+    @app.get('/superadmin')
+def superadmin_dashboard(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    admin = require_superadmin(request, db)
+
+    companies = db.query(Company).order_by(
+        Company.id.desc()
+    ).all()
+
+    total_users = db.query(User).count()
+
+    return page(
+        request,
+        'superadmin_dashboard.html',
+        admin=admin,
+        companies=companies,
+        total_companies=len(companies),
+        total_users=total_users
+    )
