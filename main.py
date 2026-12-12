@@ -73,7 +73,15 @@ class Expense(Base):
     amount = Column(Float, nullable=False)
     category = Column(String(80), default='Autre')
     created_at = Column(DateTime, default=datetime.utcnow)
+class SuperAdmin(Base):
+    __tablename__ = 'super_admins'
 
+    id = Column(Integer, primary_key=True)
+    full_name = Column(String(120), nullable=False)
+    email = Column(String(180), unique=True, nullable=False, index=True)
+    password_hash = Column(String(300), nullable=False)
+    role = Column(String(20), default='superadmin')
+    created_at = Column(DateTime, default=datetime.utcnow)
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title='GESTIONPRO', version='0.1.0')
 app.add_middleware(SessionMiddleware, secret_key=os.getenv('SESSION_SECRET', 'dev-only-change-before-deploy'), https_only=os.getenv('COOKIE_SECURE', 'false').lower() == 'true', same_site='lax')
