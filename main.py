@@ -27,7 +27,7 @@ class Company(Base):
 class User(Base):
     __tablename__ = 'users'
     id = Column(Integer, primary_key=True)
-    company_id = Column(Integer, ForeignKey('companies.id'), nullable=False)
+    company_id = Column(Integer, ForeignKey('companies.id'), nullable=True)
     full_name = Column(String(120), nullable=False)
     email = Column(String(180), unique=True, nullable=False, index=True)
     password_hash = Column(String(300), nullable=False)
