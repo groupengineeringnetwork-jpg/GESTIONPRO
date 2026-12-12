@@ -138,7 +138,23 @@ def current_user(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get('user_id')
     if not user_id:
         return None
-    return db.query(User).filter(User.id == user_id).first()
+  def current_superadmin(request: Request, db: Session = Depends(get_db)):
+    admin_id = request.session.get('superadmin_id')
+    if not admin_id:
+        return None
+    return db.query(SuperAdmin).filter(
+        SuperAdmin.id == admin_id
+    ).first()
+
+
+def require_superadmin(request: Request, db: Session = Depends(get_db)):
+    admin = current_superadmin(request, db)
+    if not admin:
+        raise HTTPException(
+            status_code=401,
+            detail="Accès réservé au Super Administrateur."
+        )
+    return admin  return db.query(User).filter(User.id == user_id).first()
 
 def require_user(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
