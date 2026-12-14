@@ -94,6 +94,21 @@ def hash_password(password: str) -> str:
     digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 240000)
     return salt.hex() + '$' + digest.hex()
 
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        salt_hex, digest_hex = stored.split('$', 1)
+        digest = hashlib.pbkdf2_hmac(
+            'sha256',
+            password.encode(),
+            bytes.fromhex(salt_hex),
+            240000
+        )
+        return hmac.compare_digest(digest.hex(), digest_hex)
+    except Exception:
+        return False
+
+
 def ensure_superadmin():
     email = os.getenv("SUPERADMIN_EMAIL", "").strip().lower()
     password = os.getenv("SUPERADMIN_PASSWORD", "")
@@ -119,13 +134,8 @@ def ensure_superadmin():
         db.close()
 
 
-ensure_superadmin()(password: str, stored: str) -> bool:
-    try:
-        salt_hex, digest_hex = stored.split('$', 1)
-        digest = hashlib.pbkdf2_hmac('sha256', password.encode(), bytes.fromhex(salt_hex), 240000)
-        return hmac.compare_digest(digest.hex(), digest_hex)
-    except Exception:
-        return False
+ensure_superadmin()
+
 
 def get_db():
     db = SessionLocal()
@@ -134,11 +144,15 @@ def get_db():
     finally:
         db.close()
 
+
 def current_user(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get('user_id')
     if not user_id:
         return None
-  def current_superadmin(request: Request, db: Session = Depends(get_db)):
+    return db.query(User).filter(User.id == user_id).first()
+
+
+def current_superadmin(request: Request, db: Session = Depends(get_db)):
     admin_id = request.session.get('superadmin_id')
     if not admin_id:
         return None
@@ -154,7 +168,8 @@ def require_superadmin(request: Request, db: Session = Depends(get_db)):
             status_code=401,
             detail="Accès réservé au Super Administrateur."
         )
-    return admin  return db.query(User).filter(User.id == user_id).first()
+    return admin
+
 
 def require_user(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
